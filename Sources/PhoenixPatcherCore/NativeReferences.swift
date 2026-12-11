@@ -21,7 +21,7 @@ public enum NativeReferences {
         guard !slots.isEmpty, code.count >= 8 else { return [] }
         var results: [CodeReference] = []
 
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             let count = code.count
             let limit = count - 8
@@ -68,7 +68,7 @@ public enum NativeReferences {
         guard !slots.isEmpty, code.count >= 7 else { return [] }
         var results: [CodeReference] = []
 
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             let count = code.count
             let lastIndex = count - 6

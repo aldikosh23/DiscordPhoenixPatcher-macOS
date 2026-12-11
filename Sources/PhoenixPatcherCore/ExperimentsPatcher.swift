@@ -179,7 +179,7 @@ public enum ExperimentsPatcher {
         let dstFileOffset = candidate.section.fileRange.lowerBound + candidate.offset
         let srcFileOffset = candidate.section.fileRange.lowerBound + candidate.source
         if !candidate.alreadyEnabled {
-            bytes.withUnsafeMutableBytes { raw in
+            bytes.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
                 for i in 0..<candidate.entrySize {
                     raw[dstFileOffset + i] = raw[srcFileOffset + i]
                 }
@@ -221,7 +221,7 @@ public enum ExperimentsPatcher {
         var targets: [UInt64] = []
         targets.reserveCapacity(min(count, maxPanels))
 
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = section.fileRange.lowerBound
             var entry = offset
             while entry + table.entrySize <= limit {
@@ -353,7 +353,7 @@ public enum ExperimentsPatcher {
 
     private static func readArm64JumpTable(in data: Data, code: MappedSection, offset: Int) -> JumpTable? {
         guard offset >= 0, offset <= code.count - 32 else { return nil }
-        return data.withUnsafeBytes { raw in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             @inline(__always) func read(_ off: Int) -> UInt32 {
                 BinaryReader.readUInt32LE(raw, at: base + off)
@@ -442,7 +442,7 @@ public enum ExperimentsPatcher {
             return nil
         }
 
-        return data.withUnsafeBytes { raw in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             @inline(__always) func read(_ off: Int) -> UInt32 {
                 BinaryReader.readUInt32LE(raw, at: base + off)
@@ -507,7 +507,7 @@ public enum ExperimentsPatcher {
         let end = Int(range.end - code.address)
         var resolvedKnownOne = initialKnownOne
 
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             @inline(__always) func read(_ off: Int) -> UInt32 {
                 BinaryReader.readUInt32LE(raw, at: base + off)
@@ -536,7 +536,7 @@ public enum ExperimentsPatcher {
             var offset = Int(address - code.address)
             guard offset >= first, offset <= end - 4 else { return false }
 
-            return data.withUnsafeBytes { raw in
+            return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
                 let base = code.fileRange.lowerBound
                 @inline(__always) func read(_ off: Int) -> UInt32 {
                     BinaryReader.readUInt32LE(raw, at: base + off)
@@ -569,7 +569,7 @@ public enum ExperimentsPatcher {
 
     private static func readX64JumpTable(in data: Data, code: MappedSection, offset: Int) -> JumpTable? {
         guard offset >= 0, offset <= code.count - 16 else { return nil }
-        return data.withUnsafeBytes { raw in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             @inline(__always) func byte(_ off: Int) -> UInt8 { raw[base + off] }
 
@@ -650,7 +650,7 @@ public enum ExperimentsPatcher {
             return nil
         }
 
-        return data.withUnsafeBytes { raw in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             @inline(__always) func byte(_ off: Int) -> UInt8 { raw[base + off] }
 
@@ -706,7 +706,7 @@ public enum ExperimentsPatcher {
         let fnOff = Int(functionStart - code.address)
         guard offset >= 0, offset < code.count else { return false }
 
-        return data.withUnsafeBytes { raw in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let base = code.fileRange.lowerBound
             if raw[base + offset] == 0xc3 {
                 return true

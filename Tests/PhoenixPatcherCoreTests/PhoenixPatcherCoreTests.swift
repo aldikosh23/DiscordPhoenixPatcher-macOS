@@ -595,7 +595,7 @@ final class PhoenixPatcherCoreTests: XCTestCase {
         let dstCapacity = max(input.count * 2, 4096)
         let dst = UnsafeMutablePointer<UInt8>.allocate(capacity: dstCapacity)
         defer { dst.deallocate() }
-        let compressedSize = input.withUnsafeBytes { raw -> Int in
+        let compressedSize = input.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Int in
             guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return 0 }
             return compression_encode_buffer(dst, dstCapacity, base, input.count, nil, COMPRESSION_BROTLI)
         }

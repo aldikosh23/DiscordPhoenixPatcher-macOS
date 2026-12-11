@@ -72,7 +72,7 @@ public enum BrotliTarExtractor {
 
             let flags: Int32 = isEOF ? Int32(COMPRESSION_STREAM_FINALIZE.rawValue) : 0
 
-            try chunk.withUnsafeBytes { rawIn in
+            try chunk.withUnsafeBytes { (rawIn: UnsafeRawBufferPointer) in
                 let baseIn = rawIn.bindMemory(to: UInt8.self).baseAddress ?? UnsafePointer(dummyPtr)
                 stream.src_ptr = baseIn
                 stream.src_size = chunk.count

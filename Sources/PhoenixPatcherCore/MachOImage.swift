@@ -40,7 +40,7 @@ public struct MachOImage: Sendable {
             var slices: [MachOImage] = []
             for index in 0..<archCount {
                 let entryOffset = 8 + index * entrySize
-                let (offset, size): (Int, Int) = try data.withUnsafeBytes { raw in
+                let (offset, size): (Int, Int) = try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
                     if isFat64 {
                         let offU64 = BinaryReader.readUInt64BE(raw, at: entryOffset + 8)
                         let szU64 = BinaryReader.readUInt64BE(raw, at: entryOffset + 16)
@@ -76,7 +76,7 @@ public struct MachOImage: Sendable {
             throw PatcherError.invalidMachO("Expected a 64-bit Mach-O executable.")
         }
 
-        return try data.withUnsafeBytes { raw in
+        return try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             let magic = BinaryReader.readUInt32LE(raw, at: sliceOffset)
             guard magic == 0xfeed_facf else {
                 throw PatcherError.invalidMachO("Expected a 64-bit Mach-O binary (magic 0xfeedfacf).")
@@ -259,7 +259,7 @@ public struct MachOImage: Sendable {
         var starts: [UInt64] = []
         starts.reserveCapacity(fnRange.count / 2)
 
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             var address = textBase
             var offset = fnRange.lowerBound
             let limit = fnRange.upperBound

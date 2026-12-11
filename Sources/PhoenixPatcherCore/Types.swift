@@ -176,10 +176,10 @@ enum BinaryReader {
     static func byteSequenceOffsets(in data: Data, range: Range<Int>, needle: [UInt8]) -> [Int] {
         guard !needle.isEmpty, range.count >= needle.count else { return [] }
         var offsets: [Int] = []
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             guard let base = raw.baseAddress?.advanced(by: range.lowerBound) else { return }
             let haystackLen = range.count
-            needle.withUnsafeBytes { needleRaw in
+            needle.withUnsafeBytes { (needleRaw: UnsafeRawBufferPointer) in
                 guard let needlePtr = needleRaw.baseAddress else { return }
                 let needleLen = needle.count
                 var cursor = 0

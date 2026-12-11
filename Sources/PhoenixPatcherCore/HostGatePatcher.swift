@@ -86,7 +86,7 @@ public enum HostGatePatcher {
         }
 
         let sortedOffsets = evaluators.sorted().map { code.fileRange.lowerBound + $0 }
-        bytes.withUnsafeMutableBytes { raw in
+        bytes.withUnsafeMutableBytes { (raw: UnsafeMutableRawBufferPointer) in
             for fileOffset in sortedOffsets {
                 for (i, byte) in returnTrue.enumerated() {
                     raw[fileOffset + i] = byte
@@ -125,7 +125,7 @@ public enum HostGatePatcher {
         let expectedLen = UInt64(needle.count)
         var slots = Set<UInt64>()
 
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             for segment in image.dataSegments {
                 let segBase = segment.fileRange.lowerBound
                 let segLen = segment.count
@@ -152,7 +152,7 @@ public enum HostGatePatcher {
 
         // Follow one level of pointer-table indirection (e.g. GOT / const pointer table).
         let definitions = slots
-        data.withUnsafeBytes { raw in
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
             for segment in image.dataSegments {
                 let segBase = segment.fileRange.lowerBound
                 let segLen = segment.count
