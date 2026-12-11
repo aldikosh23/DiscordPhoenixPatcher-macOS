@@ -1,0 +1,35 @@
+name: macOS CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Swift version
+        run: swift --version
+
+      - name: Run unit tests
+        run: swift test
+
+      - name: Build release .app bundle and CLI
+        run: ./scripts/build-app.sh
+
+      - name: Verify CLI help output
+        run: |
+          BIN_DIR="$(swift build -c release --show-bin-path)"
+          "${BIN_DIR}/phoenix-patcher" --help
+
+      - name: Upload app bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Discord-Phoenix-Patcher-macOS
+          path: |
+            build/Discord Phoenix Patcher.app
