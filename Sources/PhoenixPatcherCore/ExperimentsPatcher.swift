@@ -353,7 +353,7 @@ public enum ExperimentsPatcher {
 
     private static func readArm64JumpTable(in data: Data, code: MappedSection, offset: Int) -> JumpTable? {
         guard offset >= 0, offset <= code.count - 32 else { return nil }
-        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> JumpTable? in
             let base = code.fileRange.lowerBound
             @inline(__always) func read(_ off: Int) -> UInt32 {
                 BinaryReader.readUInt32LE(raw, at: base + off)
@@ -442,7 +442,7 @@ public enum ExperimentsPatcher {
             return nil
         }
 
-        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> VisibilityDispatch? in
             let base = code.fileRange.lowerBound
             @inline(__always) func read(_ off: Int) -> UInt32 {
                 BinaryReader.readUInt32LE(raw, at: base + off)
@@ -536,7 +536,7 @@ public enum ExperimentsPatcher {
             var offset = Int(address - code.address)
             guard offset >= first, offset <= end - 4 else { return false }
 
-            return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Bool in
                 let base = code.fileRange.lowerBound
                 @inline(__always) func read(_ off: Int) -> UInt32 {
                     BinaryReader.readUInt32LE(raw, at: base + off)
@@ -569,7 +569,7 @@ public enum ExperimentsPatcher {
 
     private static func readX64JumpTable(in data: Data, code: MappedSection, offset: Int) -> JumpTable? {
         guard offset >= 0, offset <= code.count - 16 else { return nil }
-        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> JumpTable? in
             let base = code.fileRange.lowerBound
             @inline(__always) func byte(_ off: Int) -> UInt8 { raw[base + off] }
 
@@ -584,9 +584,12 @@ public enum ExperimentsPatcher {
             let target = UInt32(((rex & 4) << 1) | ((operand >> 3) & 7))
             let index = UInt32(((rex & 2) << 2) | ((sib >> 3) & 7))
 
-            let moveRex = UInt8(0x48 | ((target >> 3) << 2) | ((index >> 3) << 1) | (table >> 3))
-            let moveOperand = UInt8(4 | ((target & 7) << 3))
-            let moveSib = UInt8(0x80 | ((index & 7) << 3) | (table & 7))
+            let moveRexBits: UInt32 = 0x48 | ((target >> 3) << 2) | ((index >> 3) << 1) | (table >> 3)
+            let moveOperandBits: UInt32 = 4 | ((target & 7) << 3)
+            let moveSibBits: UInt32 = 0x80 | ((index & 7) << 3) | (table & 7)
+            let moveRex = UInt8(moveRexBits)
+            let moveOperand = UInt8(moveOperandBits)
+            let moveSib = UInt8(moveSibBits)
 
             guard (lea & 0xc7) == 5,
                   byte(offset + 7) == moveRex,
@@ -606,8 +609,10 @@ public enum ExperimentsPatcher {
             let opcode = byte(add + 1)
             guard opcode == 0x01 || opcode == 0x03 else { return nil }
             let (r, rm) = opcode == 0x01 ? (table, target) : (target, table)
-            let addRex = UInt8(0x48 | ((r >> 3) << 2) | (rm >> 3))
-            let addOperand = UInt8(0xc0 | ((r & 7) << 3) | (rm & 7))
+            let addRexBits: UInt32 = 0x48 | ((r >> 3) << 2) | (rm >> 3)
+            let addOperandBits: UInt32 = 0xc0 | ((r & 7) << 3) | (rm & 7)
+            let addRex = UInt8(addRexBits)
+            let addOperand = UInt8(addOperandBits)
             let jump: [UInt8] = target < 8
                 ? [0xff, UInt8(0xe0 | target)]
                 : [0x41, 0xff, UInt8(0xe0 | (target & 7))]
@@ -650,7 +655,7 @@ public enum ExperimentsPatcher {
             return nil
         }
 
-        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> VisibilityDispatch? in
             let base = code.fileRange.lowerBound
             @inline(__always) func byte(_ off: Int) -> UInt8 { raw[base + off] }
 
@@ -706,7 +711,7 @@ public enum ExperimentsPatcher {
         let fnOff = Int(functionStart - code.address)
         guard offset >= 0, offset < code.count else { return false }
 
-        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+        return data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Bool in
             let base = code.fileRange.lowerBound
             if raw[base + offset] == 0xc3 {
                 return true
