@@ -11,7 +11,14 @@ public enum HostGatePatcher {
     /// every experiment present in the host is patched.
     public static let experimentNames = [
         "2026-11-phoenix-app-access",
-        "2026-12-phoenix-app-access-desktop"
+        "2026-12-phoenix-app-access",
+        "2026-12-phoenix-app-access-desktop",
+        "2027-01-phoenix-app-access",
+        "2027-01-phoenix-app-access-desktop",
+        "2027-02-phoenix-app-access",
+        "2027-02-phoenix-app-access-desktop",
+        "2027-03-phoenix-app-access",
+        "2027-03-phoenix-app-access-desktop"
     ]
 
     /// Rust `Some(true)` -> return `1` in the low byte of the return register.
@@ -62,7 +69,8 @@ public enum HostGatePatcher {
             let slots: Set<UInt64>
             do {
                 slots = try experimentSlots(in: bytes, image: image, rodata: rodata, experiment: experiment)
-            } catch PatcherError.missingPhoenixExperiment {
+            } catch PatcherError.missingPhoenixExperiment, PatcherError.missingExperimentTable {
+                // Builds older than the experiment simply do not carry it.
                 continue
             }
 
@@ -148,6 +156,35 @@ public enum HostGatePatcher {
 
         guard !slots.isEmpty else {
             throw PatcherError.missingExperimentTable(experiment)
+        }
+
+        // Experiment definitions may place slice fields (such as treatment values) before the
+        // name slice. Walk up to two preceding small-length entries that point into the image.
+        let imageEnd = max(
+            rodata.endAddress,
+            image.dataSegments.map(\.endAddress).max() ?? 0
+        )
+        let nameSlots = slots
+        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            for slot in nameSlots {
+                guard let segment = image.dataSegments.first(where: { slot >= $0.address && slot < $0.endAddress }) else {
+                    continue
+                }
+                let segBase = segment.fileRange.lowerBound
+                let offset = Int(slot - segment.address)
+                for step in 1...2 {
+                    let prev = offset - step * 2 * width
+                    if prev < 0 { break }
+                    let lengthField = BinaryReader.readUInt64LE(raw, at: segBase + prev + width)
+                    if lengthField == 0 || lengthField > 256 { break }
+                    let ptrValue = BinaryReader.readUInt64LE(raw, at: segBase + prev)
+                    guard let pointer = image.decodePointer(ptrValue),
+                          pointer >= rodata.address, pointer < imageEnd else {
+                        break
+                    }
+                    slots.insert(segment.address &+ UInt64(prev))
+                }
+            }
         }
 
         // Follow one level of pointer-table indirection (e.g. GOT / const pointer table).

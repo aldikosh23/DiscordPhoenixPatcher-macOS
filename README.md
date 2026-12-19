@@ -41,6 +41,35 @@ curl -fsSL https://raw.githubusercontent.com/aldikosh23/DiscordPhoenixPatcher-ma
 
 ---
 
+## Auto-Update (macOS LaunchAgent)
+
+`scripts/autoupdate.sh` checks Discord's Phoenix manifest and re-patches only when Discord
+requires a newer build (no needless 330 MB downloads). If Discord Development was running it
+quits it, patches in the background, and brings it back.
+
+```sh
+# check only
+./scripts/autoupdate.sh --check
+
+# update now (relaunches only if it was running)
+./scripts/autoupdate.sh
+
+# update even if versions match
+./scripts/autoupdate.sh --force
+```
+
+Install a LaunchAgent that runs the check every 6 hours and at login:
+
+```sh
+./scripts/install-autoupdate.sh                  # default: every 21600 s
+./scripts/install-autoupdate.sh --interval 3600
+./scripts/install-autoupdate.sh --uninstall
+```
+
+Logs: `~/Library/Logs/discord-phoenix-autoupdate.log`.
+
+---
+
 ## Prebuilt GUI App (No Terminal / No Xcode Needed)
 
 1. Download **`Discord-Phoenix-Patcher-macOS-universal.zip`** from the [Releases](https://github.com/aldikosh23/DiscordPhoenixPatcher-macOS/releases/latest) page.
