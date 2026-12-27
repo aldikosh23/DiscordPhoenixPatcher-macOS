@@ -170,6 +170,11 @@ public enum ExperimentsPatcher {
             }
         }
 
+        if candidates.isEmpty, isArm64,
+           let rangeOffsets = patchArm64VisibilityRange(in: &bytes, code: code, titleBase: table.branchBase, panels: panels) {
+            return ExperimentsPatchResult(patchedFileOffsets: rangeOffsets, entrySize: 4, alreadyEnabled: false)
+        }
+
         guard candidates.count == 1, let candidate = candidates.first else {
             throw PatcherError.experimentsPatchFailed(
                 "Could not uniquely identify the Phoenix Experiments settings visibility entry."
@@ -191,6 +196,80 @@ public enum ExperimentsPatcher {
             entrySize: candidate.entrySize,
             alreadyEnabled: candidate.alreadyEnabled
         )
+    }
+
+    /// Some builds follow the title switch with a range check instead of a visibility table.
+    /// Excludes only Experiments from the restricted range. Returns patched file offsets.
+    private static func patchArm64VisibilityRange(
+        in bytes: inout Data,
+        code: MappedSection,
+        titleBase: UInt64,
+        panels: [Int]
+    ) -> [Int]? {
+        guard panels.count >= 3 else { return nil }
+        let experiments = panels[0]
+        let overrides = panels[1]
+        let developer = panels[2]
+        guard overrides == experiments + 1, developer == overrides + 1 else { return nil }
+
+        let codeLength = code.count
+        guard codeLength > 124 else { return nil }
+        let start = titleBase >= code.address ? Int(titleBase - code.address) : 0
+        let end = min(start + 4096, codeLength - 124)
+        guard end >= start else { return nil }
+
+        let base = code.fileRange.lowerBound
+        var matches: [Int] = []
+        bytes.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            @inline(__always) func read(_ off: Int) -> UInt32 {
+                BinaryReader.readUInt32LE(raw, at: base + off)
+            }
+            @inline(__always) func imm(_ instruction: UInt32) -> Int {
+                Int((instruction >> 10) & 0xfff)
+            }
+            @inline(__always) func matchesOp(_ instruction: UInt32, _ mask: UInt32, _ opcode: UInt32) -> Bool {
+                ((instruction ^ opcode) & mask) == 0
+            }
+
+            var offset = start
+            while offset <= end {
+                // SUB w8, w9, #first; CMP w8, #count; B.HS default; LSR x8, x1, #56
+                let sub = read(offset)
+                let first = imm(sub)
+                let expMinusTwo = UInt32(truncatingIfNeeded: experiments - 2) << 10
+                if matchesOp(sub, 0xffc0_03ff, 0x5100_0128),
+                   first == experiments || first == overrides,
+                   read(offset + 4) == (0x7100_011f | (UInt32(developer + 1 - first) << 10)),
+                   read(offset + 8) == 0x5400_0142,
+                   read(offset + 12) == 0xd378_fc28,
+                   // The default case skips two other panels and returns true.
+                   read(offset + 48) == (0x7100_013f | expMinusTwo),
+                   read(offset + 52) == 0x5400_00a0,
+                   read(offset + 56) == (0x7100_013f | (UInt32(developer + 1) << 10)),
+                   read(offset + 60) == 0x5400_01e1,
+                   read(offset + 120) == 0x5280_0028 {
+                    matches.append(offset)
+                }
+                offset += 4
+            }
+        }
+
+        guard matches.count == 1 else { return nil }
+        let first = base + matches[0]
+        let words: [UInt32] = [
+            0x5100_0128 | (UInt32(overrides) << 10),
+            0x7100_011f | (UInt32(2) << 10)
+        ]
+        for (index, word) in words.enumerated() {
+            var little = word.littleEndian
+            let fileOffset = first + index * 4
+            withUnsafeBytes(of: &little) { (p: UnsafeRawBufferPointer) in
+                for i in 0..<4 {
+                    bytes[fileOffset + i] = p[i]
+                }
+            }
+        }
+        return [first, first + 4]
     }
 
     private static func stringAddresses(in data: Data, sections: [MappedSection], string: String) -> [UInt64] {

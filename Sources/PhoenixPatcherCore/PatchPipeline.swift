@@ -333,6 +333,21 @@ public enum PatchPipeline {
             }
         }
 
+        if mode == .full {
+            onProgress?(PatchProgress(stage: "Patching Phoenix build expiry…"))
+            do {
+                _ = try BuildExpiryPatcher.patch(bytes: &bytes, expectedArchitecture: expectedArchitecture)
+            } catch {
+                if allowAlreadyPatched {
+                    let msg = "Phoenix build expiry checks not found — the binary was likely already patched."
+                    warnings.append(msg)
+                    onWarning?(msg)
+                } else {
+                    throw error
+                }
+            }
+        }
+
         if enableExperiments {
             onProgress?(PatchProgress(stage: "Enabling Experiments settings…"))
             do {

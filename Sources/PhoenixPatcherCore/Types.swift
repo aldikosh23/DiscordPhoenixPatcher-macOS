@@ -65,6 +65,7 @@ public enum PatcherError: LocalizedError, Sendable {
     case missingExperimentTable(String)
     case missingExperimentReferences([String])
     case experimentsPatchFailed(String)
+    case buildExpiryPatchFailed(String)
     case codeSigningFailed(String)
     case ioError(String)
     case cancelled
@@ -101,6 +102,8 @@ public enum PatcherError: LocalizedError, Sendable {
             return "No Phoenix host function references \(names.joined(separator: " or "))."
         case .experimentsPatchFailed(let detail):
             return "Could not enable Experiments settings: \(detail)"
+        case .buildExpiryPatchFailed(let detail):
+            return "Could not patch the Phoenix build expiry checks: \(detail)"
         case .codeSigningFailed(let detail):
             return "macOS code signing failed: \(detail)"
         case .ioError(let detail):
