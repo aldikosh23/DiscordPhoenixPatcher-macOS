@@ -139,6 +139,21 @@ public enum PatchPipeline {
             onWarning: onWarning
         )
 
+        var warnings = patchStats.warnings
+        onProgress?(PatchProgress(stage: "Fixing Krisp noise suppression…"))
+        do {
+            let krisp = try KrispPatcher.patchAppBundle(at: stagedAppURL)
+            if krisp.notFound {
+                let msg = "Krisp noise suppression check not found in libdiscord_media_core.dylib — skipped."
+                warnings.append(msg)
+                onWarning?(msg)
+            }
+        } catch {
+            let msg = "Could not patch Krisp noise suppression: \(error.localizedDescription)"
+            warnings.append(msg)
+            onWarning?(msg)
+        }
+
         let signReport = try MacOSCodeSigner.resignAppBundle(
             at: stagedAppURL,
             identity: options.signIdentity,
@@ -164,7 +179,7 @@ public enum PatchPipeline {
             gatePatchedFunctions: patchStats.gateCount,
             gateAlreadyPatched: patchStats.gateAlreadyPatched,
             experimentsEnabled: patchStats.experimentsEnabled,
-            warnings: patchStats.warnings,
+            warnings: warnings,
             codeSignReport: signReport
         )
     }
@@ -227,6 +242,23 @@ public enum PatchPipeline {
             )
         }
 
+        var warnings = patchStats.warnings
+        if mode != .resignOnly {
+            onProgress?(PatchProgress(stage: "Fixing Krisp noise suppression…"))
+            do {
+                let krisp = try KrispPatcher.patchAppBundle(at: stagedAppURL)
+                if krisp.notFound {
+                    let msg = "Krisp noise suppression check not found in libdiscord_media_core.dylib — skipped."
+                    warnings.append(msg)
+                    onWarning?(msg)
+                }
+            } catch {
+                let msg = "Could not patch Krisp noise suppression: \(error.localizedDescription)"
+                warnings.append(msg)
+                onWarning?(msg)
+            }
+        }
+
         let signReport = try MacOSCodeSigner.resignAppBundle(
             at: stagedAppURL,
             identity: options.signIdentity,
@@ -252,7 +284,7 @@ public enum PatchPipeline {
             gatePatchedFunctions: patchStats.gateCount,
             gateAlreadyPatched: patchStats.gateAlreadyPatched,
             experimentsEnabled: patchStats.experimentsEnabled,
-            warnings: patchStats.warnings,
+            warnings: warnings,
             codeSignReport: signReport
         )
     }

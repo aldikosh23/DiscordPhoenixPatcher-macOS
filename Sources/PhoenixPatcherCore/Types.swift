@@ -66,6 +66,7 @@ public enum PatcherError: LocalizedError, Sendable {
     case missingExperimentReferences([String])
     case experimentsPatchFailed(String)
     case buildExpiryPatchFailed(String)
+    case krispPatchFailed(String)
     case codeSigningFailed(String)
     case ioError(String)
     case cancelled
@@ -104,6 +105,8 @@ public enum PatcherError: LocalizedError, Sendable {
             return "Could not enable Experiments settings: \(detail)"
         case .buildExpiryPatchFailed(let detail):
             return "Could not patch the Phoenix build expiry checks: \(detail)"
+        case .krispPatchFailed(let detail):
+            return "Could not fix Krisp noise suppression: \(detail)"
         case .codeSigningFailed(let detail):
             return "macOS code signing failed: \(detail)"
         case .ioError(let detail):
